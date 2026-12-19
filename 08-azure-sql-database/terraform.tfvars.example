@@ -1,0 +1,8 @@
+location = "Central India"
+project_name = "azuresqldatabase"
+tenant_id = "00000000-0000-0000-0000-000000000000"
+admin_object_id = "00000000-0000-0000-0000-000000000000"
+sql_admin_password = "SET_VIA_SECURE_PIPELINE_VARIABLE"
+entra_admin_login = "Your Entra Admin"
+entra_admin_object_id = "00000000-0000-0000-0000-000000000000"
+entra_admin_tenant_id = "00000000-0000-0000-0000-000000000000"

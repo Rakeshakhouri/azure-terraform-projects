@@ -1,0 +1,95 @@
+# Azure DevOps pipeline for 09-azure-monitoring
+trigger:
+  branches:
+    include: [ main ]
+  paths:
+    include:
+      - 09-azure-monitoring/*
+pr:
+  branches:
+    include: [ main ]
+  paths:
+    include:
+      - 09-azure-monitoring/*
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  terraformVersion: '1.9.8'
+  workingDirectory: '09-azure-monitoring'
+  # Create an Azure Resource Manager service connection with workload identity federation.
+  azureServiceConnection: 'REPLACE_WITH_SERVICE_CONNECTION_NAME'
+
+stages:
+- stage: Validate
+  jobs:
+  - job: TerraformValidate
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: $(terraformVersion)
+    - task: AzureCLI@2
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        workingDirectory: $(workingDirectory)
+        inlineScript: |
+          set -euo pipefail
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+
+- stage: Plan
+  dependsOn: Validate
+  condition: succeeded()
+  jobs:
+  - job: TerraformPlan
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: $(terraformVersion)
+    - task: AzureCLI@2
+      inputs:
+        azureSubscription: $(azureServiceConnection)
+        scriptType: bash
+        scriptLocation: inlineScript
+        workingDirectory: $(workingDirectory)
+        inlineScript: |
+          set -euo pipefail
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -no-color tfplan
+    - publish: $(workingDirectory)/tfplan
+      artifact: terraform-plan
+
+- stage: Apply
+  dependsOn: Plan
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  # Configure an Azure DevOps Environment with approval checks before production use.
+  jobs:
+  - deployment: TerraformApply
+    environment: 'azure-terraform-approval'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+          - download: current
+            artifact: terraform-plan
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: $(terraformVersion)
+          - task: AzureCLI@2
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: $(workingDirectory)
+              inlineScript: |
+                set -euo pipefail
+                terraform init -input=false
+                terraform apply -input=false -auto-approve "$(Pipeline.Workspace)/terraform-plan/tfplan"

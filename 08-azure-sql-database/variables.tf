@@ -1,0 +1,14 @@
+variable "location" { type = string
+  default = "Central India" }
+variable "project_name" { type = string
+  default = "sqllab" }
+variable "sql_admin_login" { type = string
+  default = "sqladminuser" }
+variable "sql_admin_password" { type = string
+  sensitive = true }
+variable "entra_admin_login" { type = string
+  description = "Entra admin display name" }
+variable "entra_admin_object_id" { type = string
+  description = "Entra admin object ID" }
+variable "entra_admin_tenant_id" { type = string
+  description = "Entra tenant ID" }

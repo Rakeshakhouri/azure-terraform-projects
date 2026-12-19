@@ -1,0 +1,3 @@
+location = "Central India"
+project_name = "azuremonitoring"
+alert_email = "ops@example.com"

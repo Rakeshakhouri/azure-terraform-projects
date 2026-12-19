@@ -1,0 +1,4 @@
+location = "Central India"
+project_name = "azureakscluster"
+vm_size = "Standard_B1s"
+node_count = 1

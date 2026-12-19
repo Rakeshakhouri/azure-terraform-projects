@@ -1,0 +1,4 @@
+location = "Central India"
+project_name = "azurestorageaccount"
+account_tier = "Standard"
+replication_type = "LRS"
